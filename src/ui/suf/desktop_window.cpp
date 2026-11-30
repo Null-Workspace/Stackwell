@@ -238,7 +238,7 @@ void DesktopWindow::draw_page() {
   std::vector<std::string> lines;
   std::size_t start=0;
   while(start<=content.size()){
-   const auto end=content.find('\\n',start);
+   const auto end=content.find('\n',start);
    lines.push_back(content.substr(start,end==std::string::npos?std::string::npos:end-start));
    if(end==std::string::npos)break;
    start=end+1;
@@ -306,29 +306,7 @@ void DesktopWindow::draw_page() {
    draw_text(widen(meta),left+18,y+62,avail-36,18,9,p.state==PluginState::Failed?D2D1::ColorF(0xB0B0B0):secondary);
    y+=98;
   }
-  const auto& extension_pages = application_.get_plugin_manager().get_pages();
-  for (const auto& extension : extension_pages) {
-   const char* raw = nullptr;
-   try { raw = extension.get_content ? extension.get_content() : nullptr; } catch (...) { raw = nullptr; }
-   std::string content = raw ? raw : "Plugin page content unavailable.";
-   const std::size_t line_count = static_cast<std::size_t>(
-    std::count(content.begin(),content.end(),'\n')) + (content.empty()?0:1);
-   const std::size_t visible_lines = std::min<std::size_t>(line_count,16);
-   const float card_height = 76.0f + static_cast<float>(visible_lines)*17.0f;
-   fill_rect(left,y,avail,card_height,surface);
-   draw_text(widen(extension.title),left+18,y+12,avail-36,22,14,primary,true);
-   draw_text(widen(extension.plugin_name),left+18,y+38,avail-36,18,9,secondary,true);
-   std::size_t line_start=0; float line_y=y+64; std::size_t rendered=0;
-   while(line_start<content.size() && rendered<visible_lines) {
-    const auto line_end=content.find('\n',line_start);
-    const auto count=(line_end==std::string::npos?content.size():line_end)-line_start;
-    draw_text(widen(content.substr(line_start,count)),left+18,line_y,avail-36,16,10,secondary);
-    line_y+=17; ++rendered;
-    if(line_end==std::string::npos) break;
-    line_start=line_end+1;
-   }
-   y+=card_height+10.0f;
-  }
+
  } else {
   draw_text(L"Host configuration",left,top,420,28,21,primary,true);
   draw_text(L"Runtime settings are stored in the config file.",left,top+36,avail,20,11,secondary);
