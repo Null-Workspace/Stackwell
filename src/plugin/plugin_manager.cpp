@@ -414,6 +414,21 @@ namespace stackwell
 
         const auto fail = [this, &plugin](const std::string& message)
         {
+            if (plugin->manager != nullptr && !plugin->info.name.empty())
+            {
+                pages_.erase(
+                    std::remove_if(
+                        pages_.begin(),
+                        pages_.end(),
+                        [&plugin](const PluginPageInfo& page)
+                        {
+                            return page.plugin_name == plugin->info.name;
+                        }
+                    ),
+                    pages_.end()
+                );
+            }
+
             plugin->info.state = PluginState::Failed;
             plugin->info.error = message;
 
