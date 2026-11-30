@@ -403,9 +403,9 @@ namespace stackwell
         registered.title = std::move(title);
         registered.get_content = page->get_content;
 
-        constexpr std::size_t ACTIONS_OFFSET =
-            offsetof(StackwellPluginPage, actions);
-        if (page->struct_size >= ACTIONS_OFFSET + sizeof(page->actions))
+        constexpr std::size_t ACTIONS_METADATA_SIZE =
+            offsetof(StackwellPluginPage, on_action);
+        if (page->struct_size >= ACTIONS_METADATA_SIZE)
         {
             if (page->action_count > 16 ||
                 (page->action_count != 0 && page->actions == nullptr))
