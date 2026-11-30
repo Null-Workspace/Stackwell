@@ -30,8 +30,7 @@ namespace stackwell
         auto file_sink = std::make_shared<spdlog::sinks::rotating_file_sink_mt>(
             log_path.string(),
             config.max_size_mb * BYTES_IN_MB,
-            config.max_files,
-            true
+            config.max_files
         );
 
         const auto level = spdlog::level::from_str(config.level);
