@@ -3,6 +3,7 @@
 #include <d2d1helper.h>
 #include <windowsx.h>
 #include <algorithm>
+#include <cmath>
 #include <string>
 #include <vector>
 
@@ -266,13 +267,53 @@ void DesktopWindow::render() {
  }
  draw_wordmark(40,64,154,18);
  draw_text(L"APPLICATION HOST",41,94,160,16,9,secondary,true);
- draw_text(L"NAVIGATION",25,150,170,18,9,secondary,true);
- const struct{Page page;const wchar_t* name;float y;} nav[]={{Page::Overview,L"Overview",182},{Page::Plugins,L"Plugins",230},{Page::Settings,L"Settings",278}};
- for(const auto& item:nav){bool over=mouse_.x>=12&&mouse_.x<210&&mouse_.y>=item.y-7&&mouse_.y<item.y+30;
-  if(page_==item.page||over)fill_rect(12,item.y-7,198,38,page_==item.page?hover:surface,6);
-  if(page_==item.page)fill_rect(12,item.y+2,3,20,primary,1);
-  draw_text(item.name,34,item.y,160,22,12,page_==item.page?primary:secondary,page_==item.page);
+ draw_text(L"WORKSPACE",25,150,170,18,9,secondary,true);
+
+ // Compact vector icons keep the sidebar crisp at every DPI and require no image assets.
+ auto draw_nav_icon=[&](int kind,float cx,float cy,D2D1_COLOR_F color){
+  brush_->SetColor(color);
+  if(kind==0){
+   // Overview: four balanced dashboard tiles.
+   target_->DrawRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(cx-7,cy-7,cx-1,cy-1),1.5f,1.5f),brush_.Get(),1.35f);
+   target_->DrawRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(cx+1,cy-7,cx+7,cy-1),1.5f,1.5f),brush_.Get(),1.35f);
+   target_->DrawRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(cx-7,cy+1,cx-1,cy+7),1.5f,1.5f),brush_.Get(),1.35f);
+   target_->DrawRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(cx+1,cy+1,cx+7,cy+7),1.5f,1.5f),brush_.Get(),1.35f);
+  }else if(kind==1){
+   // Plugins: linked module blocks.
+   target_->DrawRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(cx-7,cy-6,cx+2,cy+3),2,2),brush_.Get(),1.35f);
+   target_->DrawRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(cx-1,cy-1,cx+7,cy+7),2,2),brush_.Get(),1.35f);
+   target_->DrawLine(D2D1::Point2F(cx-1,cy-1),D2D1::Point2F(cx+2,cy+2),brush_.Get(),1.35f);
+  }else{
+   // Settings: a simple gear-like mark.
+   target_->DrawEllipse(D2D1::Ellipse(D2D1::Point2F(cx,cy),5.2f,5.2f),brush_.Get(),1.35f);
+   target_->DrawEllipse(D2D1::Ellipse(D2D1::Point2F(cx,cy),1.8f,1.8f),brush_.Get(),1.35f);
+   for(int a=0;a<8;++a){
+    const float angle=static_cast<float>(a)*0.785398163f;
+    const float x1=cx+6.0f*std::cos(angle),y1=cy+6.0f*std::sin(angle);
+    const float x2=cx+8.0f*std::cos(angle),y2=cy+8.0f*std::sin(angle);
+    target_->DrawLine(D2D1::Point2F(x1,y1),D2D1::Point2F(x2,y2),brush_.Get(),1.35f);
+   }
+  }
+ };
+ const struct{Page page;const wchar_t* name;float y;int icon;} nav[]={
+  {Page::Overview,L"Overview",182,0},
+  {Page::Plugins,L"Plugins",230,1},
+  {Page::Settings,L"Settings",278,2}
+ };
+ for(const auto& item:nav){
+  const bool active=page_==item.page;
+  const bool over=mouse_.x>=12&&mouse_.x<210&&mouse_.y>=item.y-7&&mouse_.y<item.y+30;
+  if(active||over)fill_rect(12,item.y-7,198,38,active?D2D1::ColorF(0x252A30):surface,7);
+  if(active)fill_rect(12,item.y+2,3,20,D2D1::ColorF(0x67B8DE),1.5f);
+  draw_nav_icon(item.icon,34,item.y+10,active?primary:secondary);
+  draw_text(item.name,57,item.y,140,22,12,active?primary:secondary,active);
  }
+ // Quiet footer separates navigation from the host status without adding clutter.
+ brush_->SetColor(border);
+ target_->DrawLine(D2D1::Point2F(24,h-66),D2D1::Point2F(sidebar_width-24,h-66),brush_.Get(),1.0f);
+ fill_rect(25,h-48,7,7,D2D1::ColorF(0x70C99A),3.5f);
+ draw_text(L"HOST READY",40,h-52,140,16,9,secondary,true);
+ draw_text(widen(application_.get_config().application.version),25,h-29,170,16,9,secondary);
  const auto* selected_plugin=active_plugin_page();
  const std::wstring title=selected_plugin?widen(selected_plugin->title):
   page_==Page::Plugins?L"Plugin Manager":page_==Page::Settings?L"Settings":L"Overview";
