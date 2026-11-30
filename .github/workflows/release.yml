@@ -30,7 +30,7 @@ jobs:
 
       - name: Bootstrap vcpkg
         shell: pwsh
-        run: .\vcpkg\bootstrap-vcpkg.bat -disableMetrics
+        run: .\\vcpkg\\bootstrap-vcpkg.bat -disableMetrics
 
       - name: Configure
         shell: pwsh
@@ -50,6 +50,17 @@ jobs:
           if (-not (Test-Path (Join-Path $dist "bin/stackwell.exe"))) {
             throw "CLI executable was not produced."
           }
+
+          # Keep the runtime plugin directory in the archive without bundling
+          # optional plugins. Each plugin remains a separate DLL.
+          $plugins = Join-Path $dist "plugins"
+          New-Item -ItemType Directory -Path $plugins -Force | Out-Null
+          @(
+            "Stackwell plugin directory."
+            "Place standalone plugin DLL files in this folder."
+            "Only install plugins from sources you trust."
+          ) | Set-Content (Join-Path $plugins "README.txt") -Encoding utf8
+
           $archive = "Stackwell-${{ github.ref_name }}-windows-x64.zip"
           Compress-Archive -Path (Join-Path $dist "*") -DestinationPath $archive -Force
           Get-FileHash $archive -Algorithm SHA256 |
