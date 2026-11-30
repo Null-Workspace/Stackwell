@@ -103,15 +103,19 @@ LRESULT DesktopWindow::handle_message(UINT msg,WPARAM wp,LPARAM lp) {
    return 0;
   }
   if(y>=132&&y<170){
+   if(x>r.right-42){plugin_tab_offset_++;InvalidateRect(window_,nullptr,FALSE);return 0;}
+   if(x>r.right-82){if(plugin_tab_offset_>0)--plugin_tab_offset_;InvalidateRect(window_,nullptr,FALSE);return 0;}
    if(x>=sidebar_width+24&&x<sidebar_width+122)set_page(Page::Overview);
    else if(x>=sidebar_width+128&&x<sidebar_width+226)set_page(Page::Plugins);
    else if(x>=sidebar_width+232&&x<sidebar_width+330)set_page(Page::Settings);
    else {
     float tab_x=sidebar_width+338;
-    for(const auto& item:application_.get_plugin_manager().get_pages()){
-     const float tab_width=150.0f;
-     if(x>=tab_x&&x<tab_x+tab_width){set_plugin_page(item.id);break;}
-     tab_x+=tab_width+6.0f;
+    const auto& pages=application_.get_plugin_manager().get_pages();
+    const std::size_t first=std::min(plugin_tab_offset_,pages.size());
+    for(std::size_t i=first;i<pages.size();++i){
+     if(tab_x+144.0f>r.right-82.0f)break;
+     if(x>=tab_x&&x<tab_x+144.0f){set_plugin_page(pages[i].id);break;}
+     tab_x+=150.0f;
     }
    }
    return 0;
@@ -211,13 +215,24 @@ void DesktopWindow::render() {
   if(active||over)fill_rect(tab.x,134,96,32,active?hover:surface,5);
   draw_text(tab.label,tab.x+12,141,80,18,10,active?primary:secondary,active);
  }
+ const auto& plugin_pages=application_.get_plugin_manager().get_pages();
+ plugin_tab_offset_=std::min(plugin_tab_offset_,plugin_pages.empty()?std::size_t{0}:plugin_pages.size()-1);
  float tab_x=sidebar_width+338;
- for(const auto& item:application_.get_plugin_manager().get_pages()){
+ for(std::size_t i=plugin_tab_offset_;i<plugin_pages.size();++i){
+  if(tab_x+144.0f>w-82.0f)break;
+  const auto& item=plugin_pages[i];
   const bool active=selected_plugin&&selected_plugin->id==item.id;
   const bool over=mouse_.x>=tab_x&&mouse_.x<tab_x+144&&mouse_.y>=132&&mouse_.y<170;
   if(active||over)fill_rect(tab_x,134,144,32,active?hover:surface,5);
   draw_text(widen(item.title),tab_x+10,141,124,18,10,active?primary:secondary,active);
   tab_x+=150.0f;
+ }
+ if(plugin_pages.size()>1){
+  const float left_arrow=w-78.0f,right_arrow=w-38.0f;
+  fill_rect(left_arrow,134,34,32,mouse_.x>=left_arrow&&mouse_.x<left_arrow+34&&mouse_.y>=132&&mouse_.y<170?hover:surface,5);
+  fill_rect(right_arrow,134,34,32,mouse_.x>=right_arrow&&mouse_.x<right_arrow+34&&mouse_.y>=132&&mouse_.y<170?hover:surface,5);
+  draw_text(L"<",left_arrow+12,141,18,18,11,primary,true);
+  draw_text(L">",right_arrow+12,141,18,18,11,primary,true);
  }
  draw_page();
  const HRESULT hr=target_->EndDraw();if(hr==D2DERR_RECREATE_TARGET)discard_device_resources();
@@ -244,8 +259,11 @@ void DesktopWindow::draw_page() {
    start=end+1;
   }
   const float content_top=238.0f;
-  float line_y=content_top;
   const float line_height=22.0f;
+  const std::size_t max_visible=static_cast<std::size_t>(std::max(1.0f,(static_cast<float>(r.bottom)-content_top-24.0f)/line_height));
+  const std::size_t max_offset=lines.size()>max_visible?lines.size()-max_visible:0;
+  plugin_scroll_offset_=std::min(plugin_scroll_offset_,static_cast<int>(max_offset));
+  float line_y=content_top;
   std::size_t index=0,drawn=0;
   for(const auto& line:lines){
    if(index++<static_cast<std::size_t>(plugin_scroll_offset_))continue;
@@ -266,7 +284,12 @@ void DesktopWindow::draw_page() {
    }
    line_y+=line_height;++drawn;
   }
-  if(plugin_scroll_offset_>0)draw_text(L"Scroll up to see the beginning",left,static_cast<float>(r.bottom)-20,300,16,9,secondary);
+  if(lines.size()>max_visible){
+   const std::wstring position=L"Lines "+std::to_wstring(plugin_scroll_offset_+1)+L"-"+
+    std::to_wstring(std::min(lines.size(),static_cast<std::size_t>(plugin_scroll_offset_)+max_visible))+
+    L" of "+std::to_wstring(lines.size())+L"  |  Mouse wheel to scroll";
+   draw_text(position,left,static_cast<float>(r.bottom)-20,420,16,9,secondary);
+  }
   return;
  }
  if(page_==Page::Overview){

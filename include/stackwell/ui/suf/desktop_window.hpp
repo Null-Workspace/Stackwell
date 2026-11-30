@@ -38,6 +38,7 @@ private:
  Page page_ = Page::Overview;
  std::string selected_plugin_page_id_;
  int plugin_scroll_offset_ = 0;
+ std::size_t plugin_tab_offset_ = 0;
  POINT mouse_{-1, -1};
  bool tracking_mouse_ = false;
  Microsoft::WRL::ComPtr<ID2D1Factory> d2d_factory_;
