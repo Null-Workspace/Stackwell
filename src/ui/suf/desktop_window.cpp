@@ -234,10 +234,26 @@ void DesktopWindow::render() {
   draw_text(L"STACKWELL",x,y,width,font_size+7.0f,font_size,glow,true);
   draw_text(L"STACKWELL",x,y+0.5f,width,font_size+7.0f,font_size,D2D1::ColorF(0x2F99C9,0.32f),true);
   draw_text(L"STACKWELL",x,y,width,font_size+7.0f,font_size,primary,true);
+
+  // Measure the actual wordmark instead of using the wider text container.
+  float underline_width=font_size*5.8f;
+  Microsoft::WRL::ComPtr<IDWriteTextFormat> measure_format;
+  Microsoft::WRL::ComPtr<IDWriteTextLayout> measure_layout;
+  if(SUCCEEDED(write_factory_->CreateTextFormat(
+      L"Segoe UI",nullptr,DWRITE_FONT_WEIGHT_SEMI_BOLD,DWRITE_FONT_STYLE_NORMAL,
+      DWRITE_FONT_STRETCH_NORMAL,font_size,L"en-us",measure_format.GetAddressOf())) &&
+     SUCCEEDED(write_factory_->CreateTextLayout(
+      L"STACKWELL",9,measure_format.Get(),D2D1::SizeF(width,font_size+7.0f),
+      measure_layout.GetAddressOf()))){
+   DWRITE_TEXT_METRICS metrics{};
+   if(SUCCEEDED(measure_layout->GetMetrics(&metrics)))
+    underline_width=std::min(width-8.0f,metrics.width);
+  }
+  const float underline_y=y+font_size+5.0f;
   brush_->SetColor(D2D1::ColorF(0x2F99C9,0.16f));
-  target_->DrawLine(D2D1::Point2F(x,y+font_size+5.0f),D2D1::Point2F(x+width-8.0f,y+font_size+5.0f),brush_.Get(),5.0f);
+  target_->DrawLine(D2D1::Point2F(x,underline_y),D2D1::Point2F(x+underline_width,underline_y),brush_.Get(),5.0f);
   brush_->SetColor(D2D1::ColorF(0x2F99C9,0.55f));
-  target_->DrawLine(D2D1::Point2F(x,y+font_size+5.0f),D2D1::Point2F(x+width-8.0f,y+font_size+5.0f),brush_.Get(),2.0f);
+  target_->DrawLine(D2D1::Point2F(x,underline_y),D2D1::Point2F(x+underline_width,underline_y),brush_.Get(),2.0f);
  };
  draw_wordmark(18,5,132,15);
  draw_text(L"PLUGIN-FIRST HOST",sidebar_width+30,13,220,18,9,secondary,true);
