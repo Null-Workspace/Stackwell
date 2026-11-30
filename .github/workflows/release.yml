@@ -51,8 +51,7 @@ jobs:
             throw "Obsolete stackwell-desktop.exe must not be packaged."
           }
 
-          # Keep the runtime plugin directory in the archive without bundling
-          # optional plugins. Each plugin remains a separate DLL.
+          # Keep the runtime plugin directory without bundling optional plugins.
           $plugins = Join-Path $dist "plugins"
           New-Item -ItemType Directory -Path $plugins -Force | Out-Null
           @(
@@ -61,19 +60,33 @@ jobs:
             "Only install plugins from sources you trust."
           ) | Set-Content (Join-Path $plugins "README.txt") -Encoding utf8
 
+          # Hash the actual distributable files. The Actions artifact itself
+          # will be the only ZIP layer, avoiding a ZIP-inside-a-ZIP download.
+          $manifest = Join-Path $dist "SHA256SUMS.txt"
+          Get-ChildItem $dist -File -Recurse |
+            Where-Object { $_.FullName -ne $manifest } |
+            ForEach-Object {
+              $relative = $_.FullName.Substring($dist.Length + 1).Replace("\\", "/")
+              $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower()
+              "$hash  $relative"
+            } | Set-Content $manifest -Encoding ascii
+
+      - name: Create release archive
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: pwsh
+        run: |
+          $dist = Join-Path $PWD "build/dist"
           $archive = "Stackwell-${{ github.ref_name }}-windows-x64.zip"
           Compress-Archive -Path (Join-Path $dist "*") -DestinationPath $archive -Force
           Get-FileHash $archive -Algorithm SHA256 |
             ForEach-Object { "$($_.Hash.ToLower())  $archive" } |
-            Set-Content "$archive.sha256"
+            Set-Content "$archive.sha256" -Encoding ascii
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
           name: Stackwell-windows-x64
-          path: |
-            Stackwell-*-windows-x64.zip
-            Stackwell-*-windows-x64.zip.sha256
+          path: build/dist/**
           if-no-files-found: error
 
       - name: Publish GitHub Release
