@@ -9,6 +9,7 @@
 #include <wrl/client.h>
 #include <string>
 #include <map>
+#include <cstddef>
 #include <stackwell/core/application.hpp>
 namespace stackwell::suf {
 class DesktopWindow {
