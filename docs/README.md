@@ -17,7 +17,6 @@ Stackwell 0.1.x is the first usable host foundation, not a feature-complete admi
 Implemented:
 - C++20 host core, configuration and logging.
 - Native plugin discovery and API v1 lifecycle.
-- CLI commands `info` and `plugins`.
 - Windows desktop shell with Overview, Plugins and Settings pages.
 - Build configuration using CMake and vcpkg.
 

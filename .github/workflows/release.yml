@@ -44,11 +44,11 @@ jobs:
         shell: pwsh
         run: |
           $dist = Join-Path $PWD "build/dist"
-          if (-not (Test-Path (Join-Path $dist "bin/stackwell-desktop.exe"))) {
-            throw "Desktop executable was not produced."
-          }
           if (-not (Test-Path (Join-Path $dist "bin/stackwell.exe"))) {
-            throw "CLI executable was not produced."
+            throw "Stackwell desktop executable was not produced."
+          }
+          if (Test-Path (Join-Path $dist "bin/stackwell-desktop.exe")) {
+            throw "Obsolete stackwell-desktop.exe must not be packaged."
           }
 
           # Keep the runtime plugin directory in the archive without bundling

@@ -8,17 +8,15 @@ Stackwell разделён на несколько небольших часте
 
 - **Core** — жизненный цикл приложения, конфигурация и журналирование.
 - **Plugin runtime** — поиск нативных библиотек, проверка дескриптора ABI и вызов initialize/shutdown.
-- **CLI** — команды для получения сведений о хосте и списка плагинов.
 - **Desktop** — Windows GUI на Win32, Direct2D и DirectWrite.
 
 Хост не содержит необязательные продуктовые модули. Один плагин распространяется как один нативный файл. Исходники SDK и примеры находятся в отдельном репозитории [Stackwell Plugins](https://github.com/Null-Workspace/Stackwell-plugins).
 
 Важные каталоги:
-- `app/` — точки входа CLI и Desktop;
+- `app/` — точка входа Desktop;
 - `include/stackwell/` — публичные заголовки хоста;
 - `src/core/` — ядро;
 - `src/plugin/` — загрузчик плагинов;
-- `src/commands/` — команды CLI;
 - `src/ui/suf/` — Windows desktop shell;
 - `resources/config/` — конфигурация по умолчанию;
 - `cmake/` — настройки компилятора.
@@ -59,14 +57,13 @@ out/build/Visual Studio Community 2026 Release - amd64/
   dist/
     bin/
       stackwell.exe
-      stackwell-desktop.exe
     resources/
       config/
         config.json
     plugins/
 ```
 
-Каталог plugins создаётся приложением при первом запуске. CLI собирается на всех поддерживаемых CMake-платформах; desktop target создаётся только на Windows.
+Каталог plugins создаётся приложением при первом запуске. Windows target `stackwell` — графическое приложение (GUI subsystem). Консольный executable в дистрибутив не входит.
 
 ## 3. Plugin API v3
 
@@ -144,7 +141,6 @@ STACKWELL_PLUGIN_CALL stackwell_plugin_query(void);
 Проверьте:
 - GUI: страница Plugins и состояние Initialized;
 - GUI: каждая зарегистрированная страница появляется как отдельная вкладка;
-- CLI: `stackwell.exe plugins`;
 - журнал: `logs/stackwell.log`.
 
 Не проверяйте плагин только по наличию файла: успешная загрузка и успешная инициализация — отдельные состояния.
