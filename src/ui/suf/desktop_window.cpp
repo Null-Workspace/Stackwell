@@ -13,7 +13,7 @@ constexpr float title_height=42.0f;
 constexpr float header_height=126.0f;
 constexpr float min_width=820.0f;
 constexpr float min_height=560.0f;
-const auto background=D2D1::ColorF(0x101113);
+const auto background=D2D1::ColorF(0x0B0F14);
 const auto sidebar=D2D1::ColorF(0x15171A);
 const auto surface=D2D1::ColorF(0x1B1E22);
 const auto hover=D2D1::ColorF(0x262A2F);
@@ -36,6 +36,8 @@ bool DesktopWindow::create(HINSTANCE instance,int show_command) {
  instance_=instance;
  WNDCLASSEXW wc{}; wc.cbSize=sizeof(wc); wc.style=CS_HREDRAW|CS_VREDRAW;
  wc.lpfnWndProc=window_proc; wc.hInstance=instance;
+ wc.hIcon=static_cast<HICON>(LoadImageW(instance,MAKEINTRESOURCEW(101),IMAGE_ICON,32,32,LR_DEFAULTCOLOR));
+ wc.hIconSm=static_cast<HICON>(LoadImageW(instance,MAKEINTRESOURCEW(101),IMAGE_ICON,16,16,LR_DEFAULTCOLOR));
  wc.hCursor=LoadCursorW(nullptr,MAKEINTRESOURCEW(32512)); wc.lpszClassName=L"StackwellDesktop";
  if(!RegisterClassExW(&wc) && GetLastError()!=ERROR_CLASS_ALREADY_EXISTS) return false;
  RECT r{0,0,1120,720};
@@ -221,12 +223,23 @@ void DesktopWindow::render() {
  if(!create_device_resources())return;
  target_->BeginDraw();target_->Clear(background);
  RECT r{};GetClientRect(window_,&r);const float w=static_cast<float>(r.right),h=static_cast<float>(r.bottom);
- fill_rect(0,0,w,title_height,D2D1::ColorF(0x121416),0);
+ fill_rect(0,0,w,title_height,background,0);
  fill_rect(0,title_height,sidebar_width,h-title_height,sidebar,0);
  brush_->SetColor(border);
  target_->DrawLine(D2D1::Point2F(sidebar_width,title_height),D2D1::Point2F(sidebar_width,h),brush_.Get(),1);
  target_->DrawLine(D2D1::Point2F(sidebar_width,title_height+header_height-title_height),D2D1::Point2F(w,title_height+header_height-title_height),brush_.Get(),1);
- draw_text(L"STACKWELL",18,12,150,20,11,primary,true);
+ // Brand wordmark: white lettering, soft cyan glow and the supplied cyan underline.
+ auto draw_wordmark=[&](float x,float y,float width,float font_size){
+  const auto glow=D2D1::ColorF(0x2F99C9,0.20f);
+  draw_text(L"STACKWELL",x,y,width,font_size+7.0f,font_size,glow,true);
+  draw_text(L"STACKWELL",x,y+0.5f,width,font_size+7.0f,font_size,D2D1::ColorF(0x2F99C9,0.32f),true);
+  draw_text(L"STACKWELL",x,y,width,font_size+7.0f,font_size,primary,true);
+  brush_->SetColor(D2D1::ColorF(0x2F99C9,0.16f));
+  target_->DrawLine(D2D1::Point2F(x,y+font_size+5.0f),D2D1::Point2F(x+width-8.0f,y+font_size+5.0f),brush_.Get(),5.0f);
+  brush_->SetColor(D2D1::ColorF(0x2F99C9,0.55f));
+  target_->DrawLine(D2D1::Point2F(x,y+font_size+5.0f),D2D1::Point2F(x+width-8.0f,y+font_size+5.0f),brush_.Get(),2.0f);
+ };
+ draw_wordmark(18,5,132,15);
  draw_text(L"PLUGIN-FIRST HOST",sidebar_width+30,13,220,18,9,secondary,true);
  const float bx=w-132;
  for(int i=0;i<3;++i){float x=bx+i*44.0f;bool over=mouse_.x>=x&&mouse_.x<x+44&&mouse_.y>=0&&mouse_.y<title_height;if(over)fill_rect(x,5,42,32,i==2?D2D1::ColorF(0x383838):hover,4);
@@ -235,7 +248,7 @@ void DesktopWindow::render() {
   if(i==1)target_->DrawRectangle(D2D1::RectF(x+15,13,x+29,27),brush_.Get(),1.5f);
   if(i==2){target_->DrawLine(D2D1::Point2F(x+16,14),D2D1::Point2F(x+28,26),brush_.Get(),1.5f);target_->DrawLine(D2D1::Point2F(x+28,14),D2D1::Point2F(x+16,26),brush_.Get(),1.5f);}
  }
- fill_rect(26,68,3,34,primary,1);draw_text(L"STACKWELL",40,66,160,26,18,primary,true);
+ draw_wordmark(40,64,154,18);
  draw_text(L"APPLICATION HOST",41,94,160,16,9,secondary,true);
  draw_text(L"NAVIGATION",25,150,170,18,9,secondary,true);
  const struct{Page page;const wchar_t* name;float y;} nav[]={{Page::Overview,L"Overview",182},{Page::Plugins,L"Plugins",230},{Page::Settings,L"Settings",278}};
