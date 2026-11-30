@@ -4,6 +4,7 @@
 #include <windowsx.h>
 #include <algorithm>
 #include <string>
+#include <vector>
 
 namespace stackwell::suf {
 namespace {
@@ -80,6 +81,12 @@ LRESULT DesktopWindow::handle_message(UINT msg,WPARAM wp,LPARAM lp) {
   InvalidateRect(window_,nullptr,FALSE);return 0;
  }
  case WM_MOUSELEAVE:tracking_mouse_=false;mouse_={-1,-1};InvalidateRect(window_,nullptr,FALSE);return 0;
+ case WM_MOUSEWHEEL:
+  if(active_plugin_page()){
+   plugin_scroll_offset_=std::max(0,plugin_scroll_offset_+(GET_WHEEL_DELTA_WPARAM(wp)>0?-3:3));
+   InvalidateRect(window_,nullptr,FALSE);return 0;
+  }
+  break;
  case WM_LBUTTONUP:{
   const float x=static_cast<float>(GET_X_LPARAM(lp)),y=static_cast<float>(GET_Y_LPARAM(lp));
   RECT r{};GetClientRect(window_,&r);
@@ -93,6 +100,35 @@ LRESULT DesktopWindow::handle_message(UINT msg,WPARAM wp,LPARAM lp) {
    if(y>=174&&y<222)set_page(Page::Overview);
    else if(y>=222&&y<270)set_page(Page::Plugins);
    else if(y>=270&&y<318)set_page(Page::Settings);
+   return 0;
+  }
+  if(y>=132&&y<170){
+   if(x>=sidebar_width+24&&x<sidebar_width+122)set_page(Page::Overview);
+   else if(x>=sidebar_width+128&&x<sidebar_width+226)set_page(Page::Plugins);
+   else if(x>=sidebar_width+232&&x<sidebar_width+330)set_page(Page::Settings);
+   else {
+    float tab_x=sidebar_width+338;
+    for(const auto& item:application_.get_plugin_manager().get_pages()){
+     const float tab_width=150.0f;
+     if(x>=tab_x&&x<tab_x+tab_width){set_plugin_page(item.id);break;}
+     tab_x+=tab_width+6.0f;
+    }
+   }
+   return 0;
+  }
+  if(const auto* selected=active_plugin_page(); selected && y>=190&&y<230){
+   float action_x=sidebar_width+30;
+   for(const auto& action:selected->actions){
+    const float action_width=104.0f;
+    if(x>=action_x&&x<action_x+action_width&&selected->on_action){
+     selected->on_action(action.id.c_str());
+     plugin_scroll_offset_=0;
+     InvalidateRect(window_,nullptr,FALSE);
+     break;
+    }
+    action_x+=action_width+8.0f;
+   }
+   return 0;
   }
   return 0;
  }
@@ -160,13 +196,79 @@ void DesktopWindow::render() {
   if(page_==item.page)fill_rect(12,item.y+2,3,20,primary,1);
   draw_text(item.name,34,item.y,160,22,12,page_==item.page?primary:secondary,page_==item.page);
  }
- const wchar_t* title=page_==Page::Plugins?L"Plugin Manager":page_==Page::Settings?L"Settings":L"Overview";
- draw_text(title,sidebar_width+30,78,400,30,20,primary,true);
+ const auto* selected_plugin=active_plugin_page();
+ const std::wstring title=selected_plugin?widen(selected_plugin->title):
+  page_==Page::Plugins?L"Plugin Manager":page_==Page::Settings?L"Settings":L"Overview";
+ draw_text(title,sidebar_width+30,78,500,30,20,primary,true);
+ const struct{const wchar_t* label;float x;Page page;} main_tabs[]={
+  {L"Overview",sidebar_width+24,Page::Overview},
+  {L"Plugins",sidebar_width+128,Page::Plugins},
+  {L"Settings",sidebar_width+232,Page::Settings}
+ };
+ for(const auto& tab:main_tabs){
+  const bool active=!selected_plugin&&page_==tab.page;
+  const bool over=mouse_.x>=tab.x&&mouse_.x<tab.x+98&&mouse_.y>=132&&mouse_.y<170;
+  if(active||over)fill_rect(tab.x,134,96,32,active?hover:surface,5);
+  draw_text(tab.label,tab.x+12,141,80,18,10,active?primary:secondary,active);
+ }
+ float tab_x=sidebar_width+338;
+ for(const auto& item:application_.get_plugin_manager().get_pages()){
+  const bool active=selected_plugin&&selected_plugin->id==item.id;
+  const bool over=mouse_.x>=tab_x&&mouse_.x<tab_x+144&&mouse_.y>=132&&mouse_.y<170;
+  if(active||over)fill_rect(tab_x,134,144,32,active?hover:surface,5);
+  draw_text(widen(item.title),tab_x+10,141,124,18,10,active?primary:secondary,active);
+  tab_x+=150.0f;
+ }
  draw_page();
  const HRESULT hr=target_->EndDraw();if(hr==D2DERR_RECREATE_TARGET)discard_device_resources();
 }
 void DesktopWindow::draw_page() {
  RECT r{};GetClientRect(window_,&r);const float left=sidebar_width+30,top=header_height+title_height+22,avail=std::max(120.0f,static_cast<float>(r.right)-left-30);
+ if(const auto* selected=active_plugin_page()){
+  float action_x=left;
+  for(const auto& action:selected->actions){
+   const bool over=mouse_.x>=action_x&&mouse_.x<action_x+104&&mouse_.y>=190&&mouse_.y<230;
+   fill_rect(action_x,192,104,32,over?hover:surface,5);
+   draw_text(widen(action.label),action_x+10,200,84,18,10,primary,true);
+   action_x+=112;
+  }
+  const char* raw=nullptr;
+  try{raw=selected->get_content?selected->get_content():nullptr;}catch(...){raw=nullptr;}
+  const std::string content=raw?raw:"Plugin page content unavailable.";
+  std::vector<std::string> lines;
+  std::size_t start=0;
+  while(start<=content.size()){
+   const auto end=content.find('\\n',start);
+   lines.push_back(content.substr(start,end==std::string::npos?std::string::npos:end-start));
+   if(end==std::string::npos)break;
+   start=end+1;
+  }
+  const float content_top=238.0f;
+  float line_y=content_top;
+  const float line_height=22.0f;
+  std::size_t index=0,drawn=0;
+  for(const auto& line:lines){
+   if(index++<static_cast<std::size_t>(plugin_scroll_offset_))continue;
+   if(line_y>static_cast<float>(r.bottom)-20)break;
+   const auto c1=line.find('\\t');
+   if(c1!=std::string::npos){
+    const auto c2=line.find('\\t',c1+1);
+    const auto c3=c2==std::string::npos?std::string::npos:line.find('\\t',c2+1);
+    if(c2!=std::string::npos&&c3!=std::string::npos){
+     fill_rect(left,line_y-3,avail,line_height-1,drawn==0?surface:D2D1::ColorF(0x141619),3);
+     draw_text(widen(line.substr(0,c1)),left+10,line_y,avail*0.48f,18,10,drawn==0?primary:secondary,drawn==0);
+     draw_text(widen(line.substr(c1+1,c2-c1-1)),left+avail*0.50f,line_y,avail*0.12f,18,10,secondary,drawn==0);
+     draw_text(widen(line.substr(c2+1,c3-c2-1)),left+avail*0.64f,line_y,avail*0.14f,18,10,secondary,drawn==0);
+     draw_text(widen(line.substr(c3+1)),left+avail*0.80f,line_y,avail*0.18f,18,10,secondary,drawn==0);
+    }else draw_text(widen(line),left+8,line_y,avail-16,18,10,secondary);
+   }else{
+    draw_text(widen(line),left+8,line_y,avail-16,18,10,secondary);
+   }
+   line_y+=line_height;++drawn;
+  }
+  if(plugin_scroll_offset_>0)draw_text(L"Scroll up to see the beginning",left,static_cast<float>(r.bottom)-20,300,16,9,secondary);
+  return;
+ }
  if(page_==Page::Overview){
   draw_text(L"Welcome to Stackwell",left,top,500,34,24,primary,true);
   draw_text(L"A clean host. Functionality comes from plugins.",left,top+40,650,22,12,secondary);
@@ -238,6 +340,13 @@ void DesktopWindow::draw_page() {
   draw_text(widen(application_.get_config().plugins.directory.string()),left+18,top+242,avail-36,20,11,secondary);
  }
 }
-void DesktopWindow::set_page(Page page){page_=page;InvalidateRect(window_,nullptr,FALSE);}
+void DesktopWindow::set_page(Page page){page_=page;selected_plugin_page_id_.clear();plugin_scroll_offset_=0;InvalidateRect(window_,nullptr,FALSE);}
+void DesktopWindow::set_plugin_page(const std::string& id){selected_plugin_page_id_=id;plugin_scroll_offset_=0;InvalidateRect(window_,nullptr,FALSE);}
+const stackwell::PluginPageInfo* DesktopWindow::active_plugin_page() const{
+ if(selected_plugin_page_id_.empty())return nullptr;
+ const auto& pages=application_.get_plugin_manager().get_pages();
+ const auto found=std::find_if(pages.begin(),pages.end(),[this](const auto& page){return page.id==selected_plugin_page_id_;});
+ return found==pages.end()?nullptr:&*found;
+}
 }
 #endif
