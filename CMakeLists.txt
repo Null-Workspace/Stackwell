@@ -27,8 +27,13 @@ if(WIN32)
 endif()
 if(WIN32)
  enable_language(RC)
+ configure_file(
+  "${PROJECT_SOURCE_DIR}/resources/stackwell.rc.in"
+  "${PROJECT_BINARY_DIR}/stackwell.rc"
+  @ONLY
+ )
  # The desktop application is the sole Windows Stackwell executable.
- add_executable(stackwell WIN32 app/desktop_main.cpp src/ui/suf/desktop_window.cpp resources/stackwell.rc)
+ add_executable(stackwell WIN32 app/desktop_main.cpp src/ui/suf/desktop_window.cpp "${PROJECT_BINARY_DIR}/stackwell.rc")
  target_link_libraries(stackwell PRIVATE stackwell_core d2d1 dwrite)
  stackwell_set_warnings(stackwell)
 endif()
