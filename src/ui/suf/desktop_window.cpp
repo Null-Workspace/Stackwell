@@ -210,7 +210,7 @@ void DesktopWindow::draw_page() {
    try { raw = extension.get_content ? extension.get_content() : nullptr; } catch (...) { raw = nullptr; }
    std::string content = raw ? raw : "Plugin page content unavailable.";
    const std::size_t line_count = static_cast<std::size_t>(
-    std::count(content.begin(),content.end(),'\\n')) + (content.empty()?0:1);
+    std::count(content.begin(),content.end(),'\n')) + (content.empty()?0:1);
    const std::size_t visible_lines = std::min<std::size_t>(line_count,16);
    const float card_height = 76.0f + static_cast<float>(visible_lines)*17.0f;
    fill_rect(left,y,avail,card_height,surface);
@@ -218,7 +218,7 @@ void DesktopWindow::draw_page() {
    draw_text(widen(extension.plugin_name),left+18,y+38,avail-36,18,9,secondary,true);
    std::size_t line_start=0; float line_y=y+64; std::size_t rendered=0;
    while(line_start<content.size() && rendered<visible_lines) {
-    const auto line_end=content.find('\\n',line_start);
+    const auto line_end=content.find('\n',line_start);
     const auto count=(line_end==std::string::npos?content.size():line_end)-line_start;
     draw_text(widen(content.substr(line_start,count)),left+18,line_y,avail-36,16,10,secondary);
     line_y+=17; ++rendered;
