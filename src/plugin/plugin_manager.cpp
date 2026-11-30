@@ -257,13 +257,6 @@ namespace stackwell
             );
         }
 
-        const StackwellHostApi HOST_API{
-            STACKWELL_PLUGIN_API_VERSION,
-            static_cast<std::uint32_t>(sizeof(StackwellHostApi)),
-            host_log_info,
-            host_log_error
-        };
-
         std::string get_platform_error()
         {
 #ifdef _WIN32
@@ -342,6 +335,9 @@ namespace stackwell
 
         PluginInfo info;
 
+        PluginManager* manager = nullptr;
+        StackwellHostApi host_api{};
+        bool initializing = false;
         bool initialized = false;
 
         ~LoadedPlugin()
@@ -364,6 +360,46 @@ namespace stackwell
     PluginManager::~PluginManager()
     {
         unload_all();
+    }
+
+    int STACKWELL_PLUGIN_CALL PluginManager::register_page(
+        void* host_context,
+        const StackwellPluginPage* page
+    )
+    {
+        if (host_context == nullptr || page == nullptr)
+        {
+            return -1;
+        }
+
+        auto* plugin = static_cast<LoadedPlugin*>(host_context);
+        if (plugin->manager == nullptr || !plugin->initializing ||
+            page->struct_size < sizeof(StackwellPluginPage) ||
+            page->id == nullptr || page->title == nullptr ||
+            page->get_content == nullptr)
+        {
+            return -1;
+        }
+
+        std::string id;
+        std::string title;
+        if (!read_bounded_string(page->id, 96, id) || id.empty() ||
+            !read_bounded_string(page->title, 128, title) || title.empty())
+        {
+            return -1;
+        }
+
+        const auto& pages = plugin->manager->pages_;
+        if (std::any_of(pages.begin(), pages.end(),
+            [&id](const PluginPageInfo& existing) { return existing.id == id; }))
+        {
+            return -1;
+        }
+
+        plugin->manager->pages_.push_back({
+            plugin->info.name, std::move(id), std::move(title), page->get_content
+        });
+        return 0;
     }
 
     bool PluginManager::load_plugin(
@@ -472,7 +508,8 @@ namespace stackwell
             return fail("Plugin descriptor is too small");
         }
 
-        if (descriptor->api_version != STACKWELL_PLUGIN_API_VERSION)
+        if (descriptor->api_version != STACKWELL_PLUGIN_API_VERSION &&
+            descriptor->api_version != STACKWELL_PLUGIN_API_VERSION_LEGACY)
         {
             return fail("Incompatible plugin API version");
         }
@@ -622,21 +659,40 @@ namespace stackwell
             plugin->info.api_version
         );
 
+        plugin->manager = this;
+        plugin->host_api.api_version = descriptor->api_version;
+        plugin->host_api.struct_size =
+            descriptor->api_version >= STACKWELL_PLUGIN_API_VERSION
+                ? static_cast<std::uint32_t>(sizeof(StackwellHostApi))
+                : static_cast<std::uint32_t>(offsetof(StackwellHostApi, host_context));
+        plugin->host_api.log_info = host_log_info;
+        plugin->host_api.log_error = host_log_error;
+
+        if (descriptor->api_version >= STACKWELL_PLUGIN_API_VERSION)
+        {
+            plugin->host_api.host_context = plugin.get();
+            plugin->host_api.register_page = &PluginManager::register_page;
+        }
+
+        int initialize_result = -1;
+        plugin->initializing = true;
         try
         {
-            const int result = descriptor->initialize(&HOST_API);
-
-            if (result != 0)
-            {
-                return fail(
-                    "Initialization returned code " +
-                    std::to_string(result)
-                );
-            }
+            initialize_result = descriptor->initialize(&plugin->host_api);
         }
         catch (...)
         {
+            plugin->initializing = false;
             return fail("Plugin initialization raised an exception");
+        }
+        plugin->initializing = false;
+
+        if (initialize_result != 0)
+        {
+            return fail(
+                "Initialization returned code " +
+                std::to_string(initialize_result)
+            );
         }
 
         plugin->initialized = true;
@@ -858,5 +914,10 @@ namespace stackwell
     std::size_t PluginManager::get_loaded_count() const
     {
         return loaded_plugins_.size();
+    }
+
+    const std::vector<PluginPageInfo>& PluginManager::get_pages() const
+    {
+        return pages_;
     }
 }
