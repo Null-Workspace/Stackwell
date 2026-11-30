@@ -1,56 +1,70 @@
 # Stackwell
 
-**Stackwell** is a minimal, plugin-first application host. The Windows desktop application provides the runtime; optional functionality is supplied by independently distributed native plugins.
+**Stackwell** — минимальный Windows desktop host для расширяемых системных инструментов. Сам хост отвечает за запуск, конфигурацию, журналирование и загрузку модулей; дополнительные возможности поставляются отдельно в виде нативных плагинов.
 
-> **Current release line: 0.2.x.** The Windows desktop host supports native plugins, API v3 plugin pages and page actions. Plugin catalog browsing/installation and a setup installer are not included.
+<p align="center">
+  <strong>Windows x64 · C++20 · Plugin API v3</strong>
+</p>
 
-## Get started
+## Быстрый доступ
 
-- **[User guide](docs/user-guide.md)** — launch the application, navigate the desktop interface, manage plugin files and troubleshoot common problems.
-- **[Developer guide](docs/developer-guide.md)** — build the host, create a native plugin and understand the Plugin API v3 contract.
-- **[Documentation index](docs/README.md)** — documentation map and project status.
-- **[Release notes 0.2.0](docs/releases/0.2.0.md)** — scope and known limitations of the first version.
+| Что нужно | Документ |
+|---|---|
+| Установить и запустить приложение | [Руководство пользователя (RU)](docs/user-guide.md) · [EN](docs/user-guide.en.md) |
+| Собрать Stackwell из исходников | [Руководство разработчика (RU)](docs/developer-guide.md) · [EN](docs/developer-guide.en.md) |
+| Создать собственный плагин | [Plugin API (RU)](docs/plugin-api.md) · [EN](docs/plugin-api.en.md) |
+| Узнать, что изменилось | [Release notes 0.2.0](docs/releases/0.2.0.md) |
+| Посмотреть публичные SDK и плагины | [Stackwell Plugins](https://github.com/Null-Workspace/Stackwell-plugins) |
 
-Download the Windows x64 package from the [GitHub Releases page](https://github.com/Null-Workspace/Stackwell/releases).
+**Последняя опубликованная версия:** [Stackwell 0.2.0](https://github.com/Null-Workspace/Stackwell/releases/tag/v0.2.0).
 
-## Product model
+## Что такое Stackwell
 
-The host is intentionally small:
+Stackwell построен вокруг принципа *plugin-first*: приложение не пытается быть набором встроенных инструментов. Оно предоставляет стабильную основу, в которую можно подключать самостоятельные модули.
 
-- **Core** — startup/shutdown, configuration and logging.
-- **Plugin runtime** — native library discovery, ABI validation and plugin lifecycle.
-- **Desktop** — native Windows shell built with Win32, Direct2D and DirectWrite.
+- **Core** — запуск и завершение приложения, загрузка конфигурации, журналирование.
+- **Plugin runtime** — поиск DLL, проверка ABI и метаданных, инициализация и выгрузка модулей.
+- **Desktop** — нативный интерфейс Windows на Win32, Direct2D и DirectWrite.
+- **Plugin API v3** — регистрация отдельных страниц плагинов и действий на этих страницах.
 
-The host does not bundle optional utility plugins. With an empty plugin directory, Stackwell remains a host and plugin manager.
+Если папка плагинов пуста, Stackwell всё равно запускается. Это ожидаемое поведение: хост не включает необязательные инструменты в свой состав.
 
-A plugin is distributed as one native module file: `.dll` on Windows, `.so` on Linux or `.dylib` on macOS. Put the file directly in the configured plugin directory; no per-plugin folder or sidecar manifest is required.
+## Скачать
 
-The community SDK, example plugins and catalog are maintained separately in the [Stackwell Plugins repository](https://github.com/Null-Workspace/Stackwell-plugins). The desktop host in 0.1.x does **not** download or install catalog entries automatically.
+Готовый пакет Windows x64 доступен на странице [GitHub Releases](https://github.com/Null-Workspace/Stackwell/releases). Для версии 0.2.0 опубликованы архив приложения и отдельный файл SHA-256.
 
-## Build from source
+Скачайте архив целиком, распакуйте его и запустите `bin/stackwell.exe`. Не переносите EXE отдельно от папок `resources` и `plugins`.
 
-Requirements:
+## Плагины
 
-- CMake 3.25 or newer
-- C++20 compiler
-- vcpkg
-- Visual Studio 2026 C++ workload for the supplied Windows presets
+Плагин — отдельная нативная библиотека. Для текущего официального Windows x64 пакета это один файл `.dll`, который помещается непосредственно в каталог `plugins`. Отдельная папка для каждого плагина или sidecar-манифест не требуются.
 
-Configure and build the Windows x64 Debug preset:
+Публичный репозиторий [Null-Workspace/Stackwell-plugins](https://github.com/Null-Workspace/Stackwell-plugins) содержит SDK, пример минимального плагина, Diagnostics и каталог расширений.
 
-```powershell
-cmake --preset "Visual Studio Community 2026 Release - amd64"
-cmake --build --preset "Visual Studio Community 2026 Release - amd64-debug"
-```
+**Важно:** плагины выполняются как нативный код внутри процесса Stackwell, с правами текущего пользователя. Песочницы и изоляции плагинов пока нет. Устанавливайте только модули из источников, которым доверяете.
 
-The Windows desktop executable is written to `out/build/<preset>/dist/bin/stackwell.exe`. Runtime resources are copied to `dist/resources/config`; plugins are loaded from `dist/plugins`.
+## Возможности и ограничения 0.2.x
 
-See the [developer guide](docs/developer-guide.md) for the full setup and plugin ABI.
+Реализовано:
+- Windows x64 desktop-приложение;
+- загрузка нативных плагинов при запуске;
+- совместимость с Plugin API v1, v2 и v3;
+- отдельные вкладки для страниц, зарегистрированных плагинами;
+- действия страниц Plugin API v3;
+- конфигурация JSON и ротация файлового журнала.
 
-## Security
+Пока не реализовано:
+- встроенный каталог с установкой, обновлением и удалением плагинов;
+- автоматический updater и setup-инсталлятор;
+- редактор настроек в GUI;
+- произвольные UI-виджеты для плагинов;
+- sandbox, разрешения или изоляция нативных модулей;
+- официальные готовые сборки для Linux и macOS.
 
-Plugins are native code loaded into the Stackwell process. They run with the same operating-system permissions as the host and are **not sandboxed**. Install plugins only from sources you trust.
+## Сборка из исходников
 
-## License
+Проект использует C++20, CMake, vcpkg, spdlog и nlohmann-json. Текущий поддерживаемый desktop-релиз — Windows x64. Полные требования и команды приведены в [руководстве разработчика](docs/developer-guide.md).
 
-Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
+## Лицензия
+
+Основной репозиторий распространяется по Apache License 2.0. См. [LICENSE](LICENSE) и [NOTICE](NOTICE).

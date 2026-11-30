@@ -1,35 +1,49 @@
-# Stackwell Documentation
+# Документация Stackwell
 
-Документация Stackwell / Stackwell documentation.
+Документация разделена по задачам. Руководства доступны на русском и английском языках.
 
-## Guides
+## Пользователям
 
-| Document | Description |
+- [Руководство пользователя — RU](user-guide.md)
+- [User Guide — EN](user-guide.en.md)
+
+Здесь описаны загрузка релиза, первый запуск, интерфейс, установка DLL-плагинов, конфигурация и решение распространённых проблем.
+
+## Разработчикам
+
+- [Руководство разработчика — RU](developer-guide.md)
+- [Developer Guide — EN](developer-guide.en.md)
+- [Plugin API Reference — RU](plugin-api.md)
+- [Plugin API Reference — EN](plugin-api.en.md)
+
+Здесь находятся инструкции по сборке хоста, структуре проекта, ABI плагинов, жизненному циклу, обратной совместимости и проверке DLL.
+
+## Релизы
+
+- [Stackwell 0.2.0](releases/0.2.0.md)
+- [Stackwell 0.1.0](releases/0.1.0.md)
+
+Готовые сборки: [GitHub Releases](https://github.com/Null-Workspace/Stackwell/releases).
+
+## Репозитории
+
+- [Stackwell](https://github.com/Null-Workspace/Stackwell) — desktop host и ядро.
+- [Stackwell Plugins](https://github.com/Null-Workspace/Stackwell-plugins) — публичный SDK, примеры, Diagnostics и каталог плагинов.
+
+## Состояние продукта 0.2.x
+
+| Компонент | Состояние |
 |---|---|
-| [User guide](user-guide.md) | Установка Windows x64 release, первый запуск, интерфейс, плагины и устранение проблем. |
-| [Developer guide](developer-guide.md) | Сборка исходников, структура проекта, Plugin API v3 и создание DLL-плагинов. |
-| [Release 0.2.0](releases/0.2.0.md) | Новые возможности, изменения и ограничения версии 0.2.0. |
-| [Release 0.1.0](releases/0.1.0.md) | Заметки о первой опубликованной версии. |
+| Windows x64 desktop host | Реализован |
+| JSON-конфигурация и файловый логгер с ротацией | Реализованы |
+| Загрузка нативных плагинов | Реализована |
+| Plugin API v1/v2/v3 | Поддерживаются |
+| Страницы и действия плагинов | API v2/v3 |
+| Встроенный каталог и установка плагинов | Не реализованы |
+| GUI-редактор настроек | Не реализован |
+| Песочница и разрешения плагинов | Не реализованы |
+| Готовые desktop-релизы Linux/macOS | Не публикуются |
 
-## Project status / Состояние проекта
+## Принцип документации
 
-Stackwell 0.2.x is an extensible Windows host foundation, not a feature-complete administration suite.
-
-Implemented:
-- C++20 host core, configuration and rotating logging.
-- Native plugin discovery and lifecycle with compatibility for Plugin API v1, v2 and v3.
-- Plugin-registered desktop pages, separate plugin tabs and page actions (API v3).
-- Windows desktop shell with Overview, Plugins and Settings pages.
-- Windows x64 release packaging with SHA-256 manifests.
-
-Not implemented:
-- In-app plugin catalog browsing, downloading, installation or removal.
-- Arbitrary plugin UI widgets, inter-plugin messaging or plugin sandboxing.
-- A graphical settings editor or a standalone setup installer.
-- Prebuilt Linux or macOS desktop applications.
-
-Plugins are discovered at startup. Adding or removing a plugin file requires restarting Stackwell. The Settings page currently displays configuration information; it does not edit the configuration.
-
-## Язык / Language
-
-The guides use Russian and English terminology. User-facing and developer documentation will continue to expand in both languages.
+Документация описывает поведение, присутствующее в исходном коде и опубликованной сборке. Возможности, обозначенные как будущие или отсутствующие, не следует считать доступными в текущей версии.
