@@ -243,7 +243,7 @@ void DesktopWindow::render() {
       L"Segoe UI",nullptr,DWRITE_FONT_WEIGHT_SEMI_BOLD,DWRITE_FONT_STYLE_NORMAL,
       DWRITE_FONT_STRETCH_NORMAL,font_size,L"en-us",measure_format.GetAddressOf())) &&
      SUCCEEDED(write_factory_->CreateTextLayout(
-      L"STACKWELL",9,measure_format.Get(),D2D1::SizeF(width,font_size+7.0f),
+      L"STACKWELL",9,measure_format.Get(),width,font_size+7.0f,
       measure_layout.GetAddressOf()))){
    DWRITE_TEXT_METRICS metrics{};
    if(SUCCEEDED(measure_layout->GetMetrics(&metrics)))
