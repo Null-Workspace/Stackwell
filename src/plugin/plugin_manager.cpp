@@ -374,7 +374,8 @@ namespace stackwell
 
         auto* plugin = static_cast<LoadedPlugin*>(host_context);
         if (plugin->manager == nullptr || !plugin->initializing ||
-            page->struct_size < sizeof(StackwellPluginPage) ||
+            page->struct_size < offsetof(StackwellPluginPage, get_content) +
+                sizeof(StackwellPluginPageContentFn) ||
             page->id == nullptr || page->title == nullptr ||
             page->get_content == nullptr)
         {
@@ -396,9 +397,40 @@ namespace stackwell
             return -1;
         }
 
-        plugin->manager->pages_.push_back({
-            plugin->info.name, std::move(id), std::move(title), page->get_content
-        });
+        PluginPageInfo registered;
+        registered.plugin_name = plugin->info.name;
+        registered.id = std::move(id);
+        registered.title = std::move(title);
+        registered.get_content = page->get_content;
+
+        constexpr std::size_t ACTIONS_OFFSET =
+            offsetof(StackwellPluginPage, actions);
+        if (page->struct_size >= ACTIONS_OFFSET + sizeof(page->actions))
+        {
+            if (page->action_count > 16 ||
+                (page->action_count != 0 && page->actions == nullptr))
+                return -1;
+
+            for (std::uint32_t i = 0; i < page->action_count; ++i)
+            {
+                std::string action_id, action_label;
+                if (!read_bounded_string(page->actions[i].id, 48, action_id) ||
+                    action_id.empty() ||
+                    !read_bounded_string(page->actions[i].label, 64, action_label) ||
+                    action_label.empty())
+                    return -1;
+
+                registered.actions.push_back({
+                    std::move(action_id), std::move(action_label)
+                });
+            }
+
+            if (page->struct_size >= offsetof(StackwellPluginPage, on_action) +
+                sizeof(page->on_action))
+                registered.on_action = page->on_action;
+        }
+
+        plugin->manager->pages_.push_back(std::move(registered));
         return 0;
     }
 
@@ -524,6 +556,7 @@ namespace stackwell
         }
 
         if (descriptor->api_version != STACKWELL_PLUGIN_API_VERSION &&
+            descriptor->api_version != STACKWELL_PLUGIN_API_VERSION_PREVIOUS &&
             descriptor->api_version != STACKWELL_PLUGIN_API_VERSION_LEGACY)
         {
             return fail("Incompatible plugin API version");
@@ -677,13 +710,13 @@ namespace stackwell
         plugin->manager = this;
         plugin->host_api.api_version = descriptor->api_version;
         plugin->host_api.struct_size =
-            descriptor->api_version >= STACKWELL_PLUGIN_API_VERSION
+            descriptor->api_version >= STACKWELL_PLUGIN_API_VERSION_PREVIOUS
                 ? static_cast<std::uint32_t>(sizeof(StackwellHostApi))
                 : static_cast<std::uint32_t>(offsetof(StackwellHostApi, host_context));
         plugin->host_api.log_info = host_log_info;
         plugin->host_api.log_error = host_log_error;
 
-        if (descriptor->api_version >= STACKWELL_PLUGIN_API_VERSION)
+        if (descriptor->api_version >= STACKWELL_PLUGIN_API_VERSION_PREVIOUS)
         {
             plugin->host_api.host_context = plugin.get();
             plugin->host_api.register_page = &PluginManager::register_page;

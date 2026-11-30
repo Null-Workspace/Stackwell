@@ -30,10 +30,14 @@ private:
  void draw_text(const std::wstring&, float, float, float, float, float, D2D1_COLOR_F, bool = false);
  void fill_rect(float, float, float, float, D2D1_COLOR_F, float = 7.0f);
  void set_page(Page);
+ void set_plugin_page(const std::string&);
+ const stackwell::PluginPageInfo* active_plugin_page() const;
  Application& application_;
  HWND window_ = nullptr;
  HINSTANCE instance_ = nullptr;
  Page page_ = Page::Overview;
+ std::string selected_plugin_page_id_;
+ int plugin_scroll_offset_ = 0;
  POINT mouse_{-1, -1};
  bool tracking_mouse_ = false;
  Microsoft::WRL::ComPtr<ID2D1Factory> d2d_factory_;

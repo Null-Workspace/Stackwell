@@ -11,7 +11,13 @@
 
 namespace stackwell
 {
-    struct PluginPageInfo { std::string plugin_name, id, title; StackwellPluginPageContentFn get_content = nullptr; };
+    struct PluginPageActionInfo { std::string id, label; };
+    struct PluginPageInfo {
+        std::string plugin_name, id, title;
+        StackwellPluginPageContentFn get_content = nullptr;
+        std::vector<PluginPageActionInfo> actions;
+        StackwellPluginPageActionFn on_action = nullptr;
+    };
 
     class PluginManager
     {
