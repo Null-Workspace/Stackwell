@@ -44,7 +44,7 @@ bool DesktopWindow::create(HINSTANCE instance,int show_command) {
   CW_USEDEFAULT,CW_USEDEFAULT,r.right-r.left,r.bottom-r.top,
   nullptr,nullptr,instance,this);
  if(!window_) return false;
- ShowWindow(window_,show_command); UpdateWindow(window_); return true;
+ ShowWindow(window_,show_command); SetTimer(window_,1,1000,nullptr); UpdateWindow(window_); return true;
 }
 int DesktopWindow::run() {
  MSG msg{}; BOOL result=FALSE;
@@ -72,6 +72,7 @@ LRESULT DesktopWindow::handle_message(UINT msg,WPARAM wp,LPARAM lp) {
   return HTCLIENT;
  }
  case WM_PAINT:{PAINTSTRUCT ps{};BeginPaint(window_,&ps);render();EndPaint(window_,&ps);return 0;}
+ case WM_TIMER:if(wp==1){InvalidateRect(window_,nullptr,FALSE);return 0;}break;
  case WM_SIZE:if(target_)target_->Resize(D2D1::SizeU(LOWORD(lp),HIWORD(lp)));InvalidateRect(window_,nullptr,FALSE);return 0;
  case WM_MOUSEMOVE:{
   mouse_={GET_X_LPARAM(lp),GET_Y_LPARAM(lp)};
@@ -96,7 +97,7 @@ LRESULT DesktopWindow::handle_message(UINT msg,WPARAM wp,LPARAM lp) {
   return 0;
  }
  case WM_ERASEBKGND:return 1;
- case WM_DESTROY:PostQuitMessage(0);return 0;
+ case WM_DESTROY:KillTimer(window_,1);PostQuitMessage(0);return 0;
  }
  return DefWindowProcW(window_,msg,wp,lp);
 }
@@ -205,20 +206,26 @@ void DesktopWindow::draw_page() {
   }
   const auto& extension_pages = application_.get_plugin_manager().get_pages();
   for (const auto& extension : extension_pages) {
-   fill_rect(left,y,avail,150,surface);
-   draw_text(widen(extension.title),left+18,y+12,avail-36,22,14,primary,true);
-   draw_text(widen(extension.plugin_name),left+18,y+38,avail-36,18,9,secondary,true);
    const char* raw = nullptr;
    try { raw = extension.get_content ? extension.get_content() : nullptr; } catch (...) { raw = nullptr; }
    std::string content = raw ? raw : "Plugin page content unavailable.";
-   std::size_t line_start=0; float line_y=y+64;
-   while(line_start<content.size() && line_y<y+140) {
-    const auto line_end=content.find('\n',line_start);
+   const std::size_t line_count = static_cast<std::size_t>(
+    std::count(content.begin(),content.end(),'\\n')) + (content.empty()?0:1);
+   const std::size_t visible_lines = std::min<std::size_t>(line_count,16);
+   const float card_height = 76.0f + static_cast<float>(visible_lines)*17.0f;
+   fill_rect(left,y,avail,card_height,surface);
+   draw_text(widen(extension.title),left+18,y+12,avail-36,22,14,primary,true);
+   draw_text(widen(extension.plugin_name),left+18,y+38,avail-36,18,9,secondary,true);
+   std::size_t line_start=0; float line_y=y+64; std::size_t rendered=0;
+   while(line_start<content.size() && rendered<visible_lines) {
+    const auto line_end=content.find('\\n',line_start);
     const auto count=(line_end==std::string::npos?content.size():line_end)-line_start;
     draw_text(widen(content.substr(line_start,count)),left+18,line_y,avail-36,16,10,secondary);
-    line_y+=17; if(line_end==std::string::npos) break; line_start=line_end+1;
+    line_y+=17; ++rendered;
+    if(line_end==std::string::npos) break;
+    line_start=line_end+1;
    }
-   y+=160;
+   y+=card_height+10.0f;
   }
  } else {
   draw_text(L"Host configuration",left,top,420,28,21,primary,true);
