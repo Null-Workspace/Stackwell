@@ -148,11 +148,11 @@ LRESULT DesktopWindow::handle_message(UINT msg,WPARAM wp,LPARAM lp) {
      std::string content(raw);
      std::size_t start=0,index=0;
      while(start<=content.size()){
-      const auto end=content.find('\\n',start);
+      const auto end=content.find('\n',start);
       if(index==line_index){
        const std::string line=content.substr(start,end==std::string::npos?std::string::npos:end-start);
-       const auto first=line.find('\\t');
-       const auto second=first==std::string::npos?std::string::npos:line.find('\\t',first+1);
+       const auto first=line.find('\t');
+       const auto second=first==std::string::npos?std::string::npos:line.find('\t',first+1);
        if(first!=std::string::npos&&second!=std::string::npos){
         const std::string pid=line.substr(first+1,second-first-1);
         try{
