@@ -1,5 +1,5 @@
 {
-  "application": {"name": "Stackwell", "version": "0.1.0"},
+  "application": {"name": "Stackwell", "version": "0.2.0"},
   "logging": {"level": "info", "file": "logs/stackwell.log", "max_size_mb": 5, "max_files": 3},
   "plugins": {"directory": "plugins"},
   "storage": {"directory": "data"}

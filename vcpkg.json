@@ -1,6 +1,6 @@
 {
  "name": "stackwell",
- "version-string": "0.1.0",
+ "version-string": "0.2.0",
  "dependencies": ["spdlog", "nlohmann-json"],
  "builtin-baseline": "2f8bf7a5bad48aaef99d80b221fca712f016ab8f"
 }

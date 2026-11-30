@@ -2,16 +2,16 @@
 
 **Stackwell** is a minimal, plugin-first application host. The Windows desktop application provides the runtime; optional functionality is supplied by independently distributed native plugins.
 
-> **Current release line: 0.1.x (initial working foundation).** The Windows desktop application, configuration, logging, native plugin lifecycle and plugin-registered desktop tabs are implemented. Catalog browsing/installation and an installer are not part of this version.
+> **Current release line: 0.2.x.** The Windows desktop host supports native plugins, API v3 plugin pages and page actions. Plugin catalog browsing/installation and a setup installer are not included.
 
 ## Get started
 
 - **[User guide](docs/user-guide.md)** — launch the application, navigate the desktop interface, manage plugin files and troubleshoot common problems.
-- **[Developer guide](docs/developer-guide.md)** — build the host, create a native plugin and understand the API v1 contract.
+- **[Developer guide](docs/developer-guide.md)** — build the host, create a native plugin and understand the Plugin API v3 contract.
 - **[Documentation index](docs/README.md)** — documentation map and project status.
-- **[First release notes](docs/releases/0.1.0.md)** — scope and known limitations of the first version.
+- **[Release notes 0.2.0](docs/releases/0.2.0.md)** — scope and known limitations of the first version.
 
-The first packaged Windows x64 release will be published on the [GitHub Releases page](https://github.com/Null-Workspace/Stackwell/releases) after the release build workflow completes.
+Download the Windows x64 package from the [GitHub Releases page](https://github.com/Null-Workspace/Stackwell/releases).
 
 ## Product model
 
