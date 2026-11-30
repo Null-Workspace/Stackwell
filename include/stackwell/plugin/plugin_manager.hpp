@@ -7,9 +7,12 @@
 #include <vector>
 
 #include <stackwell/plugin/plugin_info.hpp>
+#include <stackwell/plugin/plugin_api.h>
 
 namespace stackwell
 {
+    struct PluginPageInfo { std::string plugin_name, id, title; StackwellPluginPageContentFn get_content = nullptr; };
+
     class PluginManager
     {
     public:
@@ -33,9 +36,11 @@ namespace stackwell
         const std::vector<PluginInfo>& get_plugins() const;
 
         std::size_t get_loaded_count() const;
+        const std::vector<PluginPageInfo>& get_pages() const;
 
     private:
         struct LoadedPlugin;
+        static int STACKWELL_PLUGIN_CALL register_page(void*, const StackwellPluginPage*);
 
         bool load_plugin(
             const std::filesystem::path& path,
@@ -43,6 +48,7 @@ namespace stackwell
         );
 
         std::vector<PluginInfo> plugins_;
+        std::vector<PluginPageInfo> pages_;
 
         std::vector<std::unique_ptr<LoadedPlugin>> loaded_plugins_;
 

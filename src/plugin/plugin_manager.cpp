@@ -843,6 +843,7 @@ namespace stackwell
             plugin.initialized = false;
         }
 
+        pages_.clear();
         loaded_plugins_.clear();
 
         spdlog::info("All plugins unloaded");
