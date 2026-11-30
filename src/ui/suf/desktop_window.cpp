@@ -125,7 +125,9 @@ LRESULT DesktopWindow::handle_message(UINT msg,WPARAM wp,LPARAM lp) {
     const std::size_t row=static_cast<std::size_t>((y-190.0f)/38.0f);
     const std::size_t column=static_cast<std::size_t>(std::max(0.0f,(x-(sidebar_width+30))/112.0f));
     const std::size_t action_index=row*4+column;
-    if(column<4&&action_index<selected->actions.size()){
+    const float action_y=192.0f+static_cast<float>(row)*38.0f;
+    if(column<4&&action_index<selected->actions.size()&&
+       y>=action_y&&y<action_y+32.0f){
      const float action_x=sidebar_width+30+static_cast<float>(column)*112.0f;
      if(x>=action_x&&x<action_x+104.0f){
       selected->on_action(selected->actions[action_index].id.c_str());
