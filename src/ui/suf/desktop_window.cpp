@@ -99,16 +99,19 @@ LRESULT DesktopWindow::handle_message(UINT msg,WPARAM wp,LPARAM lp) {
    return 0;
   }
   if(x<sidebar_width){
-   if(y>=128&&y<176)set_page(Page::Overview);
-   else if(y>=176&&y<224)set_page(Page::Plugins);
-   else if(y>=224&&y<272)set_page(Page::Settings);
+   if(y>=174&&y<222)set_page(Page::Overview);
+   else if(y>=222&&y<270)set_page(Page::Plugins);
+   else if(y>=270&&y<318)set_page(Page::Settings);
    return 0;
   }
   if(y>=132&&y<170){
    if(x>r.right-42){plugin_tab_offset_++;InvalidateRect(window_,nullptr,FALSE);return 0;}
    if(x>r.right-82){if(plugin_tab_offset_>0)--plugin_tab_offset_;InvalidateRect(window_,nullptr,FALSE);return 0;}
-   {
-    float tab_x=sidebar_width+30;
+   if(x>=sidebar_width+24&&x<sidebar_width+122)set_page(Page::Overview);
+   else if(x>=sidebar_width+128&&x<sidebar_width+226)set_page(Page::Plugins);
+   else if(x>=sidebar_width+232&&x<sidebar_width+330)set_page(Page::Settings);
+   else {
+    float tab_x=sidebar_width+338;
     const auto& pages=application_.get_plugin_manager().get_pages();
     const std::size_t first=std::min(plugin_tab_offset_,pages.size());
     for(std::size_t i=first;i<pages.size();++i){
@@ -245,8 +248,10 @@ void DesktopWindow::render() {
   if(i==1)target_->DrawRectangle(D2D1::RectF(x+15,13,x+29,27),brush_.Get(),1.5f);
   if(i==2){target_->DrawLine(D2D1::Point2F(x+16,14),D2D1::Point2F(x+28,26),brush_.Get(),1.5f);target_->DrawLine(D2D1::Point2F(x+28,14),D2D1::Point2F(x+16,26),brush_.Get(),1.5f);}
  }
- draw_text(L"NAVIGATION",25,82,170,18,9,secondary,true);
- const struct{Page page;const wchar_t* name;float y;} nav[]={{Page::Overview,L"Overview",112},{Page::Plugins,L"Plugins",160},{Page::Settings,L"Settings",208}};
+ draw_wordmark(40,64,154,18);
+ draw_text(L"APPLICATION HOST",41,94,160,16,9,secondary,true);
+ draw_text(L"NAVIGATION",25,150,170,18,9,secondary,true);
+ const struct{Page page;const wchar_t* name;float y;} nav[]={{Page::Overview,L"Overview",182},{Page::Plugins,L"Plugins",230},{Page::Settings,L"Settings",278}};
  for(const auto& item:nav){bool over=mouse_.x>=12&&mouse_.x<210&&mouse_.y>=item.y-7&&mouse_.y<item.y+30;
   if(page_==item.page||over)fill_rect(12,item.y-7,198,38,page_==item.page?hover:surface,6);
   if(page_==item.page)fill_rect(12,item.y+2,3,20,primary,1);
@@ -256,9 +261,20 @@ void DesktopWindow::render() {
  const std::wstring title=selected_plugin?widen(selected_plugin->title):
   page_==Page::Plugins?L"Plugin Manager":page_==Page::Settings?L"Settings":L"Overview";
  draw_text(title,sidebar_width+30,78,500,30,20,primary,true);
+ const struct{const wchar_t* label;float x;Page page;} main_tabs[]={
+  {L"Overview",sidebar_width+24,Page::Overview},
+  {L"Plugins",sidebar_width+128,Page::Plugins},
+  {L"Settings",sidebar_width+232,Page::Settings}
+ };
+ for(const auto& tab:main_tabs){
+  const bool active=!selected_plugin&&page_==tab.page;
+  const bool over=mouse_.x>=tab.x&&mouse_.x<tab.x+98&&mouse_.y>=132&&mouse_.y<170;
+  if(active||over)fill_rect(tab.x,134,96,32,active?hover:surface,5);
+  draw_text(tab.label,tab.x+12,141,80,18,10,active?primary:secondary,active);
+ }
  const auto& plugin_pages=application_.get_plugin_manager().get_pages();
  plugin_tab_offset_=std::min(plugin_tab_offset_,plugin_pages.empty()?std::size_t{0}:plugin_pages.size()-1);
- float tab_x=sidebar_width+30;
+ float tab_x=sidebar_width+338;
  for(std::size_t i=plugin_tab_offset_;i<plugin_pages.size();++i){
   if(tab_x+144.0f>w-82.0f)break;
   const auto& item=plugin_pages[i];
@@ -340,7 +356,7 @@ void DesktopWindow::draw_page() {
  }
  if(page_==Page::Overview){
   draw_text(L"Welcome to Stackwell",left,top,500,34,24,primary,true);
-  draw_text(L"A clean host. Functionality comes from plugins.",left,top+40,650,22,13,secondary);
+  draw_text(L"A clean host. Functionality comes from plugins.",left,top+40,650,22,12,secondary);
   const auto& plugins=application_.get_plugin_manager().get_plugins();
   const float gap=14,card=(avail-gap*2)/3;
   const struct{const wchar_t* label;std::wstring value;const wchar_t* note;} cards[]={
@@ -349,7 +365,7 @@ void DesktopWindow::draw_page() {
    {L"HOST VERSION",widen(application_.get_config().application.version),L"Current Stackwell build"}
   };
   for(int i=0;i<3;++i){float x=left+i*(card+gap);fill_rect(x,top+92,card,126,surface);
-   draw_text(cards[i].label,x+17,top+110,card-34,18,10,secondary,true);
+   draw_text(cards[i].label,x+17,top+110,card-34,18,9,secondary,true);
    draw_text(cards[i].value,x+17,top+140,card-34,38,25,primary,true);
    draw_text(cards[i].note,x+17,top+184,card-34,20,10,secondary);
   }
