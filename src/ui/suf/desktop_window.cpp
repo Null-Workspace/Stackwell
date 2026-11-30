@@ -151,18 +151,21 @@ LRESULT DesktopWindow::handle_message(UINT msg,WPARAM wp,LPARAM lp) {
       const auto end=content.find('\n',start);
       if(index==line_index){
        const std::string line=content.substr(start,end==std::string::npos?std::string::npos:end-start);
-       const auto first=line.find('\t');
-       const auto second=first==std::string::npos?std::string::npos:line.find('\t',first+1);
-       if(first!=std::string::npos&&second!=std::string::npos){
-        const std::string pid=line.substr(first+1,second-first-1);
-        try{
-         const auto value=std::stoul(pid);
-         if(value>0){
-          const std::string action="select-process:"+std::to_string(value);
-          selected->on_action(action.c_str());
-          InvalidateRect(window_,nullptr,FALSE);
-         }
-        }catch(...){}
+       if(line.rfind("@PROC@",0)==0){
+        const std::string process_line=line.substr(6);
+        const auto first=process_line.find('\t');
+        const auto second=first==std::string::npos?std::string::npos:process_line.find('\t',first+1);
+        if(first!=std::string::npos&&second!=std::string::npos){
+         const std::string pid=process_line.substr(first+1,second-first-1);
+         try{
+          const auto value=std::stoul(pid);
+          if(value>0){
+           const std::string action="select-process:"+std::to_string(value);
+           selected->on_action(action.c_str());
+           InvalidateRect(window_,nullptr,FALSE);
+          }
+         }catch(...){}
+        }
        }
        break;
       }
@@ -309,20 +312,22 @@ void DesktopWindow::draw_page() {
   for(const auto& line:lines){
    if(index++<static_cast<std::size_t>(plugin_scroll_offset_))continue;
    if(line_y>static_cast<float>(r.bottom)-20)break;
-   const auto c1=line.find('\t');
+   const bool process_row=line.rfind("@PROC@",0)==0;
+   const std::string display_line=process_row?line.substr(6):line;
+   const auto c1=display_line.find('\t');
    if(c1!=std::string::npos){
-    const auto c2=line.find('\t',c1+1);
-    const auto c3=c2==std::string::npos?std::string::npos:line.find('\t',c2+1);
+    const auto c2=display_line.find('\t',c1+1);
+    const auto c3=c2==std::string::npos?std::string::npos:display_line.find('\t',c2+1);
     if(c2!=std::string::npos&&c3!=std::string::npos){
-     const bool selected_row=line.rfind("> ",0)==0;
+     const bool selected_row=process_row&&display_line.rfind("> ",0)==0;
      fill_rect(left,line_y-3,avail,line_height-1,selected_row?hover:(drawn==0?surface:D2D1::ColorF(0x141619)),3);
-     draw_text(widen(line.substr(0,c1)),left+10,line_y,avail*0.48f,18,10,drawn==0?primary:secondary,drawn==0);
-     draw_text(widen(line.substr(c1+1,c2-c1-1)),left+avail*0.50f,line_y,avail*0.12f,18,10,secondary,drawn==0);
-     draw_text(widen(line.substr(c2+1,c3-c2-1)),left+avail*0.64f,line_y,avail*0.14f,18,10,secondary,drawn==0);
-     draw_text(widen(line.substr(c3+1)),left+avail*0.80f,line_y,avail*0.18f,18,10,secondary,drawn==0);
-    }else draw_text(widen(line),left+8,line_y,avail-16,18,10,secondary);
+     draw_text(widen(display_line.substr(0,c1)),left+10,line_y,avail*0.48f,18,10,drawn==0?primary:secondary,drawn==0);
+     draw_text(widen(display_line.substr(c1+1,c2-c1-1)),left+avail*0.50f,line_y,avail*0.12f,18,10,secondary,drawn==0);
+     draw_text(widen(display_line.substr(c2+1,c3-c2-1)),left+avail*0.64f,line_y,avail*0.14f,18,10,secondary,drawn==0);
+     draw_text(widen(display_line.substr(c3+1)),left+avail*0.80f,line_y,avail*0.18f,18,10,secondary,drawn==0);
+    }else draw_text(widen(display_line),left+8,line_y,avail-16,18,10,secondary);
    }else{
-    draw_text(widen(line),left+8,line_y,avail-16,18,10,secondary);
+    draw_text(widen(display_line),left+8,line_y,avail-16,18,10,secondary);
    }
    line_y+=line_height;++drawn;
   }
