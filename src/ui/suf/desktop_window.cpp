@@ -250,10 +250,10 @@ void DesktopWindow::draw_page() {
   for(const auto& line:lines){
    if(index++<static_cast<std::size_t>(plugin_scroll_offset_))continue;
    if(line_y>static_cast<float>(r.bottom)-20)break;
-   const auto c1=line.find('\\t');
+   const auto c1=line.find('\t');
    if(c1!=std::string::npos){
-    const auto c2=line.find('\\t',c1+1);
-    const auto c3=c2==std::string::npos?std::string::npos:line.find('\\t',c2+1);
+    const auto c2=line.find('\t',c1+1);
+    const auto c3=c2==std::string::npos?std::string::npos:line.find('\t',c2+1);
     if(c2!=std::string::npos&&c3!=std::string::npos){
      fill_rect(left,line_y-3,avail,line_height-1,drawn==0?surface:D2D1::ColorF(0x141619),3);
      draw_text(widen(line.substr(0,c1)),left+10,line_y,avail*0.48f,18,10,drawn==0?primary:secondary,drawn==0);
