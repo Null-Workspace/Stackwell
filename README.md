@@ -2,7 +2,7 @@
 
 **Stackwell** is a minimal, plugin-first application host. The host provides the runtime; optional functionality is supplied by independently distributed native plugins.
 
-> **Current release line: 0.1.x (initial working foundation).** The Windows desktop shell, CLI, configuration, logging and native plugin lifecycle are implemented. Catalog browsing/installation, plugin-provided GUI pages and an installer are not part of this version.
+> **Current release line: 0.1.x (initial working foundation).** The Windows desktop shell, CLI, configuration, logging, native plugin lifecycle and plugin-registered desktop tabs are implemented. Catalog browsing/installation and an installer are not part of this version.
 
 ## Get started
 
