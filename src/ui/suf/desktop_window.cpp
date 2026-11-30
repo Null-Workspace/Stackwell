@@ -203,6 +203,23 @@ void DesktopWindow::draw_page() {
    draw_text(widen(meta),left+18,y+62,avail-36,18,9,p.state==PluginState::Failed?D2D1::ColorF(0xB0B0B0):secondary);
    y+=98;
   }
+  const auto& extension_pages = application_.get_plugin_manager().get_pages();
+  for (const auto& extension : extension_pages) {
+   fill_rect(left,y,avail,150,surface);
+   draw_text(widen(extension.title),left+18,y+12,avail-36,22,14,primary,true);
+   draw_text(widen(extension.plugin_name),left+18,y+38,avail-36,18,9,secondary,true);
+   const char* raw = nullptr;
+   try { raw = extension.get_content ? extension.get_content() : nullptr; } catch (...) { raw = nullptr; }
+   std::string content = raw ? raw : "Plugin page content unavailable.";
+   std::size_t line_start=0; float line_y=y+64;
+   while(line_start<content.size() && line_y<y+140) {
+    const auto line_end=content.find('\n',line_start);
+    const auto count=(line_end==std::string::npos?content.size():line_end)-line_start;
+    draw_text(widen(content.substr(line_start,count)),left+18,line_y,avail-36,16,10,secondary);
+    line_y+=17; if(line_end==std::string::npos) break; line_start=line_end+1;
+   }
+   y+=160;
+  }
  } else {
   draw_text(L"Host configuration",left,top,420,28,21,primary,true);
   draw_text(L"Runtime settings are stored in the config file.",left,top+36,avail,20,11,secondary);
