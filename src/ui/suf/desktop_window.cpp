@@ -120,17 +120,56 @@ LRESULT DesktopWindow::handle_message(UINT msg,WPARAM wp,LPARAM lp) {
    }
    return 0;
   }
-  if(const auto* selected=active_plugin_page(); selected && y>=190&&y<230){
-   float action_x=sidebar_width+30;
-   for(const auto& action:selected->actions){
-    const float action_width=104.0f;
-    if(x>=action_x&&x<action_x+action_width&&selected->on_action){
-     selected->on_action(action.id.c_str());
-     plugin_scroll_offset_=0;
-     InvalidateRect(window_,nullptr,FALSE);
-     break;
+  if(const auto* selected=active_plugin_page(); selected){
+   if(y>=190&&y<262&&selected->on_action){
+    const std::size_t row=static_cast<std::size_t>((y-190.0f)/38.0f);
+    const std::size_t column=static_cast<std::size_t>(std::max(0.0f,(x-(sidebar_width+30))/112.0f));
+    const std::size_t action_index=row*4+column;
+    if(column<4&&action_index<selected->actions.size()){
+     const float action_x=sidebar_width+30+static_cast<float>(column)*112.0f;
+     if(x>=action_x&&x<action_x+104.0f){
+      selected->on_action(selected->actions[action_index].id.c_str());
+      plugin_scroll_offset_=0;
+      InvalidateRect(window_,nullptr,FALSE);
+      return 0;
+     }
     }
-    action_x+=action_width+8.0f;
+   }
+   // A process row is a tab-separated record: name, PID, CPU, memory.
+   // Selecting it is routed to the plugin through its existing action callback.
+   constexpr float content_top=272.0f;
+   constexpr float line_height=22.0f;
+   if(y>=content_top&&x>=sidebar_width+30&&selected->on_action){
+    const std::size_t line_index=static_cast<std::size_t>(plugin_scroll_offset_)+
+     static_cast<std::size_t>((y-content_top)/line_height);
+    const char* raw=nullptr;
+    try{raw=selected->get_content?selected->get_content():nullptr;}catch(...){raw=nullptr;}
+    if(raw){
+     std::string content(raw);
+     std::size_t start=0,index=0;
+     while(start<=content.size()){
+      const auto end=content.find('\\n',start);
+      if(index==line_index){
+       const std::string line=content.substr(start,end==std::string::npos?std::string::npos:end-start);
+       const auto first=line.find('\\t');
+       const auto second=first==std::string::npos?std::string::npos:line.find('\\t',first+1);
+       if(first!=std::string::npos&&second!=std::string::npos){
+        const std::string pid=line.substr(first+1,second-first-1);
+        try{
+         const auto value=std::stoul(pid);
+         if(value>0){
+          const std::string action="select-process:"+std::to_string(value);
+          selected->on_action(action.c_str());
+          InvalidateRect(window_,nullptr,FALSE);
+         }
+        }catch(...){}
+       }
+       break;
+      }
+      if(end==std::string::npos)break;
+      start=end+1;++index;
+     }
+    }
    }
    return 0;
   }
@@ -240,12 +279,14 @@ void DesktopWindow::render() {
 void DesktopWindow::draw_page() {
  RECT r{};GetClientRect(window_,&r);const float left=sidebar_width+30,top=header_height+title_height+22,avail=std::max(120.0f,static_cast<float>(r.right)-left-30);
  if(const auto* selected=active_plugin_page()){
-  float action_x=left;
-  for(const auto& action:selected->actions){
-   const bool over=mouse_.x>=action_x&&mouse_.x<action_x+104&&mouse_.y>=190&&mouse_.y<230;
-   fill_rect(action_x,192,104,32,over?hover:surface,5);
-   draw_text(widen(action.label),action_x+10,200,84,18,10,primary,true);
-   action_x+=112;
+  for(std::size_t i=0;i<selected->actions.size();++i){
+   const std::size_t row=i/4,column=i%4;
+   const float action_x=left+static_cast<float>(column)*112.0f;
+   const float action_y=192.0f+static_cast<float>(row)*38.0f;
+   const bool over=mouse_.x>=action_x&&mouse_.x<action_x+104&&
+    mouse_.y>=action_y&&mouse_.y<action_y+32;
+   fill_rect(action_x,action_y,104,32,over?hover:surface,5);
+   draw_text(widen(selected->actions[i].label),action_x+10,action_y+8,84,18,10,primary,true);
   }
   const char* raw=nullptr;
   try{raw=selected->get_content?selected->get_content():nullptr;}catch(...){raw=nullptr;}
@@ -258,7 +299,7 @@ void DesktopWindow::draw_page() {
    if(end==std::string::npos)break;
    start=end+1;
   }
-  const float content_top=238.0f;
+  const float content_top=272.0f;
   const float line_height=22.0f;
   const std::size_t max_visible=static_cast<std::size_t>(std::max(1.0f,(static_cast<float>(r.bottom)-content_top-24.0f)/line_height));
   const std::size_t max_offset=lines.size()>max_visible?lines.size()-max_visible:0;
@@ -273,7 +314,8 @@ void DesktopWindow::draw_page() {
     const auto c2=line.find('\t',c1+1);
     const auto c3=c2==std::string::npos?std::string::npos:line.find('\t',c2+1);
     if(c2!=std::string::npos&&c3!=std::string::npos){
-     fill_rect(left,line_y-3,avail,line_height-1,drawn==0?surface:D2D1::ColorF(0x141619),3);
+     const bool selected_row=line.rfind("> ",0)==0;
+     fill_rect(left,line_y-3,avail,line_height-1,selected_row?hover:(drawn==0?surface:D2D1::ColorF(0x141619)),3);
      draw_text(widen(line.substr(0,c1)),left+10,line_y,avail*0.48f,18,10,drawn==0?primary:secondary,drawn==0);
      draw_text(widen(line.substr(c1+1,c2-c1-1)),left+avail*0.50f,line_y,avail*0.12f,18,10,secondary,drawn==0);
      draw_text(widen(line.substr(c2+1,c3-c2-1)),left+avail*0.64f,line_y,avail*0.14f,18,10,secondary,drawn==0);

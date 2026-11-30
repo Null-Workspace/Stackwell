@@ -19,9 +19,9 @@ namespace stackwell
         std::filesystem::create_directories(config_.storage.directory);
         Logger::initialize(config_.logging);
 
-        spdlog::info("Starting Stackwell {}", config_.application.version);
-        spdlog::info("Distribution directory: {}", base_directory_.string());
-        spdlog::info("Plugin directory: {}", config_.plugins.directory.string());
+        spdlog::info("[HOST] Starting Stackwell {}", config_.application.version);
+        spdlog::info("[HOST] Installation directory: {}", base_directory_.string());
+        spdlog::info("[PLUGINS] Scan directory: {}", config_.plugins.directory.string());
 
         initialized_ = true;
         plugin_manager_.load_all(config_.plugins.directory, config_.application.version);
@@ -30,7 +30,7 @@ namespace stackwell
     void Application::shutdown()
     {
         if (!initialized_) return;
-        spdlog::info("Stackwell shutting down");
+        spdlog::info("[HOST] Shutdown requested");
         plugin_manager_.unload_all();
         Logger::shutdown();
         initialized_ = false;
